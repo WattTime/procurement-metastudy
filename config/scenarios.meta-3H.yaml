@@ -56,6 +56,30 @@ baseline-2030-NoResTargets-3H: #3
     EU_share_target: false
     country_cap_target: false
 
+baseline-2030-no-ci-NoResTargets-3H: #3
+  enable:
+    procurement: false
+    ci_load: false
+    load_shift: false
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+
+baseline-2030-no-ci-3H: #3
+  enable:
+    procurement: false
+    ci_load: false
+    load_shift: false
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
 baseline-2030-scaled-load-3H: #4
   enable:
     procurement: false
@@ -758,4 +782,266 @@ emi-match-2030-ci25-iterate-mber-storage-3H: #6
     energy_matching: 100
     participation: 50
     use_GO: true
+    min_iterations: 3
+
+load-shift-2030-1-price-no-res-3H: #8
+  enable:
+    procurement: false
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+    res_additionality: false
+
+  load_shift:
+    signal_opt: "price"
+    flex_power_percent: 1
+    consume_hours_per_day: 6
+    carbon_cost: 10000
+
+  solving:
+    options:
+      load_shedding: true
+
+load-shift-2030-10-price-no-res-3H: #8
+  enable:
+    procurement: false
+    load_shift: true
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+    res_additionality: false
+
+  load_shift:
+    signal_opt: "price"
+    flex_power_percent: 10
+    consume_hours_per_day: 6
+    carbon_cost: 0
+
+load-shift-2030-10-moer-no-res-3H: #8
+  enable:
+    procurement: false
+    load_shift: true
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+    res_additionality: false
+
+  load_shift:
+    signal_opt: "moer"
+    flex_power_percent: 10
+    consume_hours_per_day: 6
+    carbon_cost: 10000
+    min_iterations: 3
+
+load-shift-2030-10-lmp-no-res-3H: #8
+  enable:
+    procurement: false
+    load_shift: true
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+    res_additionality: false
+
+  load_shift:
+    signal_opt: "marginal_price"
+    flex_power_percent: 10
+    consume_hours_per_day: 6
+    carbon_cost: 10000
+    min_iterations: 3
+    
+load-shift-2030-10-moer-freeze-no-res-3H: #8
+  enable:
+    procurement: false
+    load_shift: true
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+    res_additionality: false
+
+  load_shift:
+    signal_opt: "moer"
+    flex_power_percent: 10
+    consume_hours_per_day: 6
+    carbon_cost: 10000
+    min_iterations: 2
+    freeze_all_capacity: true
+
+  solver:
+    name: gurobi
+    options: gurobi-fallback
+
+
+load-shift-2030-10-c100-moer-freeze-no-res-3H: #8
+  enable:
+    procurement: false
+    load_shift: true
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+    res_additionality: false
+
+  load_shift:
+    signal_opt: "moer"
+    flex_power_percent: 10
+    consume_hours_per_day: 6
+    carbon_cost: 100
+    min_iterations: 2
+    freeze_all_capacity: true
+
+load-shift-2030-10-c100-moer-no-res-3H: #8
+  enable:
+    procurement: false
+    load_shift: true
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+    res_additionality: false
+
+  load_shift:
+    signal_opt: "moer"
+    flex_power_percent: 10
+    consume_hours_per_day: 6
+    carbon_cost: 100
+    min_iterations: 2
+    freeze_all_capacity: false
+
+load-shift-2030-no-ci-10-price-no-res-3H: #8
+  enable:
+    procurement: false
+    load_shift: true
+    ci_load: false
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+    res_additionality: false
+
+  load_shift:
+    signal_opt: "price"
+    flex_power_percent: 10
+    consume_hours_per_day: 6
+    carbon_cost: 0
+
+load-shift-2030-no-ci-10-lmp-no-res-3H: #8
+  enable:
+    procurement: false
+    load_shift: true
+    ci_load: false
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+    res_additionality: false
+
+  load_shift:
+    signal_opt: "marginal_price"
+    flex_power_percent: 10
+    consume_hours_per_day: 6
+    min_iterations: 3
+
+load-shift-2030-no-ci-10-moer-no-res-3H: #8
+  enable:
+    procurement: false
+    load_shift: true
+    ci_load: false
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+    res_additionality: false
+
+  load_shift:
+    signal_opt: "moer"
+    flex_power_percent: 10
+    consume_hours_per_day: 6
+    carbon_cost: 10000
+    min_iterations: 3
+    
+load-shift-2030-no-ci-10-moer-freeze-no-res-3H: #8
+  enable:
+    procurement: false
+    load_shift: true
+    ci_load: false
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: false
+    country_cap_target: false
+    res_additionality: false
+
+  load_shift:
+    signal_opt: "moer"
+    flex_power_percent: 10
+    consume_hours_per_day: 6
+    carbon_cost: 10000
+    min_iterations: 2
+    freeze_all_capacity: true
+
+load-shift-2030-no-ci-10-lmp-3H: #8
+  enable:
+    procurement: false
+    load_shift: true
+    ci_load: false
+
+  clustering:
+    temporal:
+      resolution_sector: 3H
+
+  res_target:
+    EU_share_target: true
+
+  load_shift:
+    signal_opt: "marginal_price"
+    flex_power_percent: 10
+    consume_hours_per_day: 6
     min_iterations: 3

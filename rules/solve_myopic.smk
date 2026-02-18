@@ -143,6 +143,8 @@ def choose_network_file(wildcards):
     
     if config_provider("enable", "procurement") or config_provider("enable", "ci_load"):
         suffix = "_procurement.nc"
+    elif config_provider("enable", "load_shift") and config_provider("load_shift","freeze_all_capacity"):
+        suffix = "_base_solution.nc"
     else:
         suffix = "_brownfield.nc"
     
@@ -158,6 +160,8 @@ rule solve_sector_network_myopic:
         ),
         custom_extra_functionality=input_custom_extra_functionality,
         network_output_folder=RESULTS + "networks",
+        load_shift_enable=config_provider("enable", "load_shift"),
+        load_shift=config_provider("load_shift")
     input:
         network = lambda w: choose_network_file(w)
     output:

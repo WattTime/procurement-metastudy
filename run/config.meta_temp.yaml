@@ -1,0 +1,340 @@
+adjustments:
+  procurement:
+    absolute:
+      storage_units:
+        li-ion battery 8h:
+          marginal_cost: 0.5
+  sector:
+    absolute:
+      links:
+        DC:
+          marginal_cost: 0.5
+        electricity distribution grid:
+          marginal_cost: 0.5
+clustering:
+  temporal:
+    resolution_sector: 1H
+costs:
+  capital_cost:
+    geothermal: 10000
+  emission_prices:
+    co2: 64.85
+    co2_monthly_prices: false
+    enable: false
+  marginal_cost:
+    H2: 0.0
+    battery inverter: 0.0
+    electrolysis: 0.0
+    fuel cell: 0.0
+    hydro: 0.0
+    li-ion battery: 0.0
+    offwind: 0.015
+    onwind: 0.015
+    solar: 0.01
+  overwrites:
+    efficiency:
+      Compressed-Air-Adiabatic-bicharger: 0.7745
+    fuel:
+      CCGT: 31.98
+      OCGT: 31.98
+      coal: 10.08
+      gas: 31.98
+      lignite: 22.11
+    investment:
+      Compressed-Air-Adiabatic-bicharger: 1658016
+      Compressed-Air-Adiabatic-store: 28835
+      iron-air battery: 21710
+    lifetime:
+      Compressed-Air-Adiabatic-bicharger: 40
+      Compressed-Air-Adiabatic-store: 40
+  version: v0.10.1
+  year: 2030
+countries:
+- AL
+- AT
+- BA
+- BE
+- BG
+- CH
+- CZ
+- DE
+- DK
+- EE
+- ES
+- FI
+- FR
+- GB
+- GR
+- HR
+- HU
+- IE
+- IT
+- LT
+- LU
+- LV
+- ME
+- MK
+- NL
+- 'NO'
+- PL
+- PT
+- RO
+- RS
+- SE
+- SI
+- SK
+- XK
+electricity:
+  ci_load:
+    load_path_1: data/CI-load.csv
+    load_path_2: data/CI-load-missing.xlsx
+    load_year: 2023
+    profile: baseload
+    share: 50
+  extendable_carriers:
+    StorageUnit: []
+    Store:
+    - li-ion battery
+    - H2
+  filter_TYNDP_build_year: true
+  freeze_capacity: false
+  max_hours:
+    H2:
+    - 168
+    iron-air battery:
+    - 100
+    lair:
+    - 12
+    li-ion battery:
+    - 8
+    pair:
+    - 24
+    vanadium:
+    - 10
+  powerplants_filter: '(DateOut >= 2024 or DateOut != DateOut) and not (Country ==
+    ''DE'' and Fueltype == ''Nuclear'') and not (Country.isin([''AT'', ''BE'', ''DK'',
+    ''ES'', ''FI'', ''FR'', ''GB'', ''GR'', ''HU'', ''IE'', ''IT'', ''MK'', ''NL'',
+    ''PT'', ''RS'', ''SE'', ''SK'']) and Fueltype.isin([''Hard Coal'', ''Lignite'']))
+
+    '
+  transmission_limit: v1.0
+enable:
+  build_cutout: false
+  ci_load: false
+  custom_busmap: false
+  drop_leap_day: true
+  load_shift: true
+  procurement: false
+  retrieve: auto
+  retrieve_cost_data: true
+  retrieve_cutout: false
+  retrieve_databundle: false
+foresight: myopic
+grid_policy:
+  clean_carriers:
+  - offwind
+  - offwind-ac
+  - offwind-dc
+  - offwind-float
+  - onwind
+  - ror
+  - hydro
+  - urban central solid biomass CHP
+  - geothermal
+  - solar
+  - solar-hsat
+  - solar rooftop
+  - nuclear
+  - allam
+  emitters:
+  - CCGT
+  - OCGT
+  - coal
+  - lignite
+  - oil
+  renewable_carriers:
+  - offwind
+  - offwind-ac
+  - offwind-dc
+  - offwind-float
+  - onwind
+  - ror
+  - hydro
+  - urban central solid biomass CHP
+  - geothermal
+  - solar
+  - solar-hsat
+  - solar rooftop
+load_shift:
+  carbon_cost: 10000
+  consume_hours_per_day: 6
+  flex_power_percent: 1
+  freeze_all_capacity: false
+  min_iterations: 4
+  signal_opt: cmer
+logging:
+  format: '%(levelname)s:%(name)s:%(message)s'
+  level: INFO
+private:
+  keys:
+    entsoe_api: null
+procurement:
+  cap_premium: 1.1
+  ci:
+    Albania:
+      location: AL0 0
+    Austria:
+      location: AT0 0
+    Belgium:
+      location: BE0 0
+    Bosnia and Herzegovina:
+      location: BA0 0
+    Bulgaria:
+      location: BG0 0
+    Croatia:
+      location: HR0 0
+    Czech Republic:
+      location: CZ0 0
+    Denmark:
+      location: DK0 0
+    Estonia:
+      location: EE0 0
+    Finland:
+      location: FI1 0
+    France:
+      location: FR0 0
+    Germany:
+      location: DE0 0
+    Greece:
+      location: GR0 0
+    Hungary:
+      location: HU0 0
+    Ireland:
+      location: IE3 0
+    Italy:
+      location: IT0 0
+    Kosovo:
+      location: XK0 0
+    Latvia:
+      location: LV0 0
+    Lithuania:
+      location: LT0 0
+    Luxembourg:
+      location: LU0 0
+    Montenegro:
+      location: ME0 0
+    Netherlands:
+      location: NL0 0
+    North Macedonia:
+      location: MK0 0
+    Norway:
+      location: NO1 0
+    Poland:
+      location: PL0 0
+    Portugal:
+      location: PT0 0
+    Romania:
+      location: RO0 0
+    Serbia:
+      location: RS0 0
+    Slovakia:
+      location: SK0 0
+    Slovenia:
+      location: SI0 0
+    Spain:
+      location: ES0 0
+    Sweden:
+      location: SE1 0
+    Switzerland:
+      location: CH0 0
+    United Kingdom:
+      location: GB2 0
+  emissionality:
+    emission_matching: 100
+    emission_signal: aer
+    signal_historical: data/emission-signals-historical/2023_weighted_em_rates.csv
+    signal_model: data/emission-signals-model
+    signal_source: model
+    use_storage: false
+  energy_matching: 100
+  excess_share: 1.0
+  import_share: 1.01
+  min_iterations: 1
+  participation: 50
+  scope: all
+  strategy: emi-match
+  strip_network: false
+  strip_snapshots: false
+  technology:
+    generation_tech:
+    - onwind
+    - offwind-ac
+    - offwind-dc
+    - offwind-float
+    - solar
+    - solar-hsat
+    - solar rooftop
+    storage_tech:
+    - li-ion battery
+  use_GO: false
+  use_SSS: false
+remote:
+  path: ''
+  ssh: ''
+remove_ci_load: false
+res_target:
+  EU_share_target: true
+  country_cap_target: true
+  country_share_target: false
+  res_additionality: false
+  res_path: data/ember_2030_res_targets.xlsx
+run:
+  disable_progressbar: false
+  name: load_shift-2030-no-ci-1-6HPD-cost:10000-iterate-cmer-1H
+  prefix: ''
+  scenarios:
+    enable: false
+    file: config/scenarios.meta-1H.yaml
+  shared_cutouts: true
+  shared_resources:
+    exclude: []
+    policy: false
+scenario:
+  clusters:
+  - 39
+  opts:
+  - ''
+  planning_horizons:
+  - 2030
+  sector_opts:
+  - ''
+sector:
+  H2_network: false
+  agriculture: false
+  allam_cycle_gas: false
+  ammonia: false
+  aviation: false
+  biomass: false
+  cluster_heat_buses: false
+  co2_network: false
+  dac: false
+  gas_distribution_grid: false
+  heating: false
+  imports:
+    enable: false
+  industry: false
+  shipping: false
+  transport: false
+snapshots:
+  end: '2014-01-01'
+  inclusive: left
+  start: '2013-01-01'
+solving:
+  mem_mb: 300000
+  runtime: 24h
+transmission_projects:
+  include:
+    nep: false
+  new_link_capacity: keep
+tutorial: false
+version: v2025.01.0

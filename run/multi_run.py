@@ -96,6 +96,17 @@ def duplicate_run_delete(scenario_name, selected_baseline, selected_profile):
         else:
             print(f"WARNING: File not found: {old_path}")
 
+    # copy solution from baseline for frozen capacity
+    baseline_results = f"results/{selected_baseline}"
+    f = f"networks/base_s_39___{year}.nc"
+    old_path = os.path.join(baseline_results, f)
+    new_path = os.path.join(new_folder, f"networks/base_s_39___{year}_base_solution.nc")
+    if os.path.isfile(old_path):
+        shutil.copy(old_path, new_path)
+        print(f"Copied {old_path} to {new_path}")
+    else:
+        print(f"WARNING: File not found: {old_path}")
+
     # Run snakemake
     run_cmd = f"snakemake {selected_profile} solve_sector_networks --configfile run/config.meta_temp.yaml --rerun-trigger mtime"
     os.system(run_cmd + " --touch")

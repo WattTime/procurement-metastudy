@@ -433,6 +433,7 @@ def prepare_network(
     planning_horizons: str | None,
     co2_sequestration_potential: dict[str, float],
     limit_max_growth: dict[str, Any] | None = None,
+    load_shift_config: dict = {},
 ) -> None:
     """
     Prepare network with various constraints and modifications.
@@ -520,6 +521,9 @@ def prepare_network(
         nhours = solve_opts["nhours"]
         n.set_snapshots(n.snapshots[:nhours])
         n.snapshot_weightings[:] = 8760.0 / nhours
+
+    if load_shift_config:
+        add_load_shifting(n, load_shift_config)
 
     if foresight == "myopic":
         add_land_use_constraint(n, planning_horizons)
@@ -1514,6 +1518,9 @@ def ember_res_target(n):
         all_link_carrier = get_carriers(n.links, "bus1")
         all_sus_carrier = get_carriers(n.storage_units, "bus")
 
+        # exclude load-shifting from gen
+        all_gen_carrier = all_gen_carrier[all_gen_carrier.carrier!='load-shift']
+
         # Separate RES carriers
         res_gen_carrier = all_gen_carrier[all_gen_carrier.carrier.isin(res_techs)]
         res_link_carrier = all_link_carrier.query("carrier in @res_techs")
@@ -1553,6 +1560,9 @@ def ember_res_target(n):
         all_sus_carrier = get_carriers(n.storage_units, "bus").query(
             "country in @country_target.index"
         )
+
+        # exclude load-shifting from gen
+        all_gen_carrier = all_gen_carrier[all_gen_carrier.carrier!='load-shift']
 
         res_gen_carrier = all_gen_carrier.query("carrier in @res_techs")
         res_link_carrier = all_link_carrier.query("carrier in @res_techs")
@@ -1934,7 +1944,6 @@ def calc_em_signals_from_model(n):
     gens, demand, re, ints, em_by_country, em_by_plant = get_data(n)
 
     ## if network is empty (no gen), then load csv as starting guess
-    ## TODO: load baseline network as starting guess
     if all([g.sum().sum() == 0 for g in gens.values()]):
         logger.info("loading em signals from csv")
         signal_source = n.config["procurement"]["emissionality"]["signal_source"]
@@ -2523,6 +2532,103 @@ def emission_matching_constraints_continent(n):  # to update
         )
 
 
+def add_load_shifting(n: pypsa.Network, config: dict) -> None:
+    logger.info(config)
+    flex_load_perc = config["flex_power_percent"] / 100
+    consume_hours_per_day = config["consume_hours_per_day"]
+
+    if config["freeze_all_capacity"]:
+        # n.optimize.fix_optimal_capacities()
+        n.generators["p_nom"] = n.generators["p_nom_opt"]
+        n.generators["p_nom_extendable"] = False
+
+    load_bus = n.loads.merge(n.buses, left_on="bus", right_index=True)
+
+    for location in [loc for loc in load_bus.location.unique() if loc != "EU"]:
+        load_busses = load_bus[load_bus["location"] == location].index
+        load = n.loads_t.p_set[load_busses].sum(axis=1)
+
+        flex_load_p = load.mean() * flex_load_perc
+        avg_p = flex_load_p * consume_hours_per_day / 24
+
+        # remove the load that is now flexible
+        n.loads_t["p_set"][location] -= avg_p * np.ones_like(load)
+        # add in a higher amount of load, that can now be shaped by load shedding
+        n.loads_t["p_set"][location] += flex_load_p * np.ones_like(load)
+
+        #: TODO: decide if load shift should come out of low or high voltage load
+        n.add(
+            "Generator",
+            f"{location} load shift",
+            bus=f"{location} low voltage",
+            carrier="load-shift",
+            capital_cost=0,
+            marginal_cost=None,
+            p_nom_extendable=False,
+            p_nom=flex_load_p,
+        )
+
+
+def update_load_shifting_marginal_costs(n: pypsa.Network, config: dict) -> None:
+    signal_opt = config["signal_opt"]
+    if signal_opt in ["moer", "mber", "cmer", "aer"]:
+        calc_em_signals_from_model(n)
+
+    for location in [loc for loc in n.buses.location.unique() if loc != "EU"]:
+
+        if signal_opt == "price":
+            marginal_cost = 0
+        elif signal_opt == "marginal_price":
+            lmps = n.buses_t[signal_opt]
+            marginal_cost = -1 * lmps.get(location, 100)
+        elif signal_opt in ["mber", "moer", "cmer", "aer"]:
+            carbon_cost = config["carbon_cost"]
+            marginal_cost = -carbon_cost * n.buses_t[signal_opt][location]
+        else:
+            raise Exception(
+                f"Signal opt must be one of: price, marginal_price, mber, moer, cmer, aer. Not {signal_opt}"
+            )
+
+        logger.info(f"Updating load shift costs for {location}")
+        n.generators_t["marginal_cost"][f"{location} load shift"] = marginal_cost
+
+    pypsa.optimization.optimize.define_objective(n, n.snapshots)
+
+
+def add_load_shifting_constraints(n: pypsa.Network, config: dict) -> None:
+    flex_load_perc = config["load_shift"]["flex_power_percent"] / 100
+    consume_hours_per_day = config["load_shift"]["consume_hours_per_day"]
+
+    weightings = n.snapshot_weightings["generators"]
+
+    load_bus = n.loads.merge(n.buses, left_on="bus", right_index=True)
+
+    for location in [loc for loc in load_bus.location.unique() if loc != "EU"]:
+        load_busses = load_bus[load_bus["location"] == location].index
+        load = n.loads_t.p_set[load_busses].sum(axis=1)
+
+        # og load has already been changed, re-construct original
+        og_load_mean = load.mean() / (
+            1 + (1 - consume_hours_per_day / 24) * flex_load_perc
+        )
+        flex_load_p = og_load_mean * flex_load_perc
+
+        ls_e = (
+            n.model.variables["Generator-p"].loc[:, f"{location} load shift"]
+            * weightings
+        )
+        daily_loadshed = ls_e.groupby(
+            xr.DataArray(n.generators_t["p"].index.date, dims="snapshot")
+        ).sum()
+        # make sure we use consume_hours of electricity each day, aka, reduce (24-consume)
+        daily_shift_constraint = daily_loadshed == flex_load_p * (
+            24 - consume_hours_per_day
+        )
+        n.model.add_constraints(
+            daily_shift_constraint, name=f"{location}_daily_load_shift_constraint"
+        )
+
+
 def extra_functionality(
     n: pypsa.Network, snapshots: pd.DatetimeIndex, planning_horizons: str | None = None
 ) -> None:
@@ -2639,6 +2745,14 @@ def extra_functionality(
         else:
             logger.info("no target set")
 
+    if config["enable"].get("load_shift", False):
+        signal = config["load_shift"]["signal_opt"]
+
+        logger.info(f"Doing Load shifting according to signal : {signal}")
+
+        update_load_shifting_marginal_costs(n, config["load_shift"])
+        add_load_shifting_constraints(n, config)
+
 
 def optimize_model_iteratively(n: pypsa.Network, config: dict, **kwargs):
     """
@@ -2663,12 +2777,19 @@ def optimize_model_iteratively(n: pypsa.Network, config: dict, **kwargs):
         Termination condition
     """
 
-    procurement = config["procurement"]
-    n_iterations = procurement["min_iterations"]
+    if config.get("enable", {}).get("procurement"):
+        n_iterations = config["procurement"]["min_iterations"]
+    elif config.get("enable", {}).get("load_shift"):
+        n_iterations = config["load_shift"]["min_iterations"]
+    else:
+        raise Exception("min_iterations not defined!")
+
+    output_folder = n.params["network_output_folder"]
 
     for i in range(n_iterations):
         logger.info(f"Iteration: {i + 1}")
         status, condition = n.optimize(**kwargs)
+        n.export_to_netcdf(f"{output_folder}/iterate_model_{i}.nc")
 
     return status, condition
 
@@ -2836,13 +2957,16 @@ def solve_network(
     n.config = config
     n.params = params
 
-    logger.info(f'Solving network for strategy: {config["procurement"]["strategy"]}')
     if rolling_horizon and rule_name == "solve_operations_network":
         kwargs["horizon"] = cf_solving.get("horizon", 365)
         kwargs["overlap"] = cf_solving.get("overlap", 0)
         n.optimize.optimize_with_rolling_horizon(**kwargs)
         status, condition = "", ""
     elif config["enable"].get("procurement", False):
+        logger.info(
+            f'Solving network for strategy: {config["procurement"]["strategy"]}'
+        )
+
         if ("emissionality" in config["procurement"]) and config["procurement"][
             "emissionality"
         ]["signal_source"] == "iterate":
@@ -2851,7 +2975,14 @@ def solve_network(
         else:
             logger.info("Optimizing iteratively!")
             status, condition = optimize_model_iteratively(n, config, **kwargs)
+    elif config["enable"].get("load_shift", False):
+        logger.info(
+            f'Solving network for loadshifting with signal: {config["load_shift"]["signal_opt"]}'
+        )
+        logger.info("Optimizing iteratively!")
+        status, condition = optimize_model_iteratively(n, config, **kwargs)
     elif skip_iterations:
+        logger.info("Optimizing with out iterations")
         status, condition = n.optimize(**kwargs)
     else:
         kwargs["track_iterations"] = cf_solving["track_iterations"]
@@ -3010,6 +3141,11 @@ if __name__ == "__main__":
         planning_horizons=planning_horizons,
         co2_sequestration_potential=snakemake.params["co2_sequestration_potential"],
         limit_max_growth=snakemake.params.get("sector", {}).get("limit_max_growth"),
+        load_shift_config=(
+            snakemake.config["load_shift"]
+            if snakemake.config["enable"].get("load_shift", False)
+            else {}
+        ),
     )
 
     if snakemake.config.get("electricity", {}).get("freeze_capacity", False):

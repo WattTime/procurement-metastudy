@@ -69,6 +69,7 @@ enable:
   drop_leap_day: true
   procurement: true  # [true, false ] If true, model the procurement strategies
   ci_load: true
+  load_shift: false
 
 # docs in https://pypsa-eur.readthedocs.io/en/latest/configuration.html#electricity
 electricity:
@@ -303,4 +304,10 @@ procurement:
     Kosovo:
       location: "XK0 0"
 
-  
+load_shift:
+  signal_opt: "price"
+  flex_power_percent: 1
+  consume_hours_per_day: 6
+  carbon_cost: 10000
+  min_iterations: 1
+  freeze_all_capacity: false
